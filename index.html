@@ -1,6 +1,6 @@
 <!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>Left Lane: UK VR drive</title>
 <meta name="claude:search" content="A 3D UK driving and car-inspection game. Drive a right-hand-drive coupe on the left, open its doors and bonnet, and steer with your hands in VR.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Free UK driving game. For VR, open this link in the Meta Quest Browser."><meta property="og:title" content="Left Lane: UK VR drive"><meta property="og:description" content="Free UK driving game for Quest, PC and phone. For VR, open this link in the Meta Quest Browser, not inside another app."><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#9fbdd3;font:14px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block}.p{position:fixed;display:flex;gap:6px;flex-wrap:wrap}button{font:inherit;padding:10px 12px;border:0;border-radius:6px;background:#14213dd9;color:#fff}
 #top{top:calc(8px + env(safe-area-inset-top));left:8px;right:8px}#pad{bottom:calc(70px + env(safe-area-inset-bottom));left:8px;right:8px;justify-content:center}#pad button{min-width:52px}
@@ -38,14 +38,18 @@ const vrBlocked=()=>{try{const p=document.permissionsPolicy||document.featurePol
 function vrLabel(){vb.disabled=false;vb.textContent=vrS.busy?'Starting VR\u2026':vrS.ok===false?'VR: tap for help':'Enter VR'}
 async function vrCheck(){let ok=false,why='';if(!navigator.xr)why=vrBlocked()?'blocked':'none';else try{ok=await navigator.xr.isSessionSupported('immersive-vr');if(!ok)why='noheadset'}catch(e){why=e&&e.name=='SecurityError'||vrBlocked()?'blocked':'noheadset'}vrS.ok=ok;vrS.why=why;if(!vrS.busy&&!R.xr.isPresenting)vrLabel();return ok}
 function vrTell(why,name){const b=vrS.box||(vrS.box=document.body.appendChild(document.createElement('div')));b.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 32px));box-sizing:border-box;background:#0f1726;color:#fff;border-radius:18px;padding:20px;z-index:30;font:16px/1.45 system-ui,sans-serif;box-shadow:0 20px 60px #000a';b.textContent='';
-const T9={blocked:['This window doesn\u2019t allow VR','Open the game\u2019s link by itself: put the headset on, open its web browser, and go to the link in the address bar. It won\u2019t work inside a chat, a preview or an app.'],
+const app9=vrQuest&&(why=='none'||why=='blocked');if(app9)why='inapp';
+const T9={inapp:['Open this in the Meta Quest Browser','You are in a small browser inside another app, like Discord. It can\u2019t do VR. Press the green button. If nothing happens, copy the link, open the Browser app on your headset and paste it in the address bar.'],blocked:['This window doesn\u2019t allow VR','Open the game\u2019s link by itself: put the headset on, open its web browser, and go to the link in the address bar. It won\u2019t work inside a chat, a preview or an app.'],
 none:vrPhone?['VR needs a headset','A phone can play the game on the screen. For VR, put your headset on, open its web browser and go to the same link there.']:['This browser can\u2019t do VR','On a Quest, use the Meta Quest Browser that comes with the headset. On a PC, use Chrome or Edge with your headset connected.'],
 noheadset:vrQuest?['The headset isn\u2019t ready','Close any other VR app, take the headset off and put it back on, then try again.']:['No headset found','On a Quest: open this link in the headset\u2019s own browser, not on your phone or PC. On a PC: connect the headset and start its app first, then try again.'],
 NotAllowedError:['VR was not allowed','When the headset asks to enter VR, choose Allow. If it doesn\u2019t ask, tap the lock next to the address and allow VR for this page.'],
 InvalidStateError:['The headset is still using VR','Close any other browser tab with a VR page in it, including another Left Lane tab. Then press the Meta button, quit any game that is still open, come back here and try again. If it stays, restart the headset.'],
 other:['VR didn\u2019t start','Try again. If it keeps happening, close the browser tab and open the link again.']},m=T9[why]||T9.other;
 const h=b.appendChild(document.createElement('b'));h.textContent=m[0];h.style.fontSize='19px';const p=b.appendChild(document.createElement('div'));p.textContent=m[1];p.style.margin='8px 0 14px';const btnS='display:block;width:100%;margin-top:8px;padding:13px;border:0;border-radius:12px;font-weight:700;color:#fff;background:';const add9=(t,c,f)=>{const q=b.appendChild(document.createElement('button'));q.textContent=t;q.style.cssText=btnS+c;q.onclick=f;return q};
-add9('Try again','#17703a',()=>{b.remove();vrS.box=null;vrGo(true)});add9('Play without VR','#374151',()=>{b.remove();vrS.box=null});const s=b.appendChild(document.createElement('div'));s.textContent='Code: '+(name||why);s.style.cssText='opacity:.55;font-size:12px;margin-top:10px;text-align:center'}
+const web9=/\.github\.io$/.test(location.hostname)||window.LL_NET,page9=location.origin+location.pathname;if(web9&&app9)add9('Open in Meta Quest Browser','#17703a',()=>{location.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.oculus.browser;end'});
+if(web9&&!vrQuest&&(why=='none'||why=='noheadset'))add9('Send to my Quest headset','#17703a',()=>{const u='https://www.oculus.com/open_url/?url='+encodeURIComponent(page9);const w=window.open(u,'_blank');if(!w)location.href=u;else try{w.opener=null}catch(e){}});
+if(web9&&why!='NotAllowedError'){const c9=add9('Copy the link','#1d4ed8',()=>{const hand=()=>{const i=document.createElement('input');i.value=page9;i.readOnly=true;i.style.cssText='width:100%;box-sizing:border-box;padding:10px;margin-top:8px;font-size:15px;user-select:text;-webkit-user-select:text';c9.after(i);i.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}c9.textContent=ok?'Copied':'Select the link below and copy it'};navigator.clipboard?navigator.clipboard.writeText(page9).then(()=>c9.textContent='Copied',hand):hand()})}
+add9('Try again',app9?'#374151':'#17703a',()=>{b.remove();vrS.box=null;vrGo(true)});add9('Play without VR','#374151',()=>{b.remove();vrS.box=null});const s=b.appendChild(document.createElement('div'));s.textContent='Code: '+(name||why);s.style.cssText='opacity:.55;font-size:12px;margin-top:10px;text-align:center'}
 async function vrGo(force){if(R.xr.isPresenting||vrS.busy)return;if(vrS.box){vrS.box.remove();vrS.box=null}if(!navigator.xr)return vrTell(vrS.why||'none');if(vrS.ok===false&&!force){if(!await vrCheck())return vrTell(vrS.why)}
 vrS.busy=true;vrLabel();let err=null,step='';const rest=ms=>new Promise(r=>setTimeout(r,ms)),began=Date.now();
 // a start that got stuck half way still counts as "VR in use" on the headset, so let go of it first
@@ -57,6 +61,9 @@ vrS.busy=false;if(err){console.warn('VR',err.step,err);await vrCheck();const n=e
 addEventListener('pagehide',()=>{const s=vrS.live;if(s)try{s.end().catch(()=>{})}catch(e){}});
 vb.onclick=()=>vrGo();vrCheck();let vrTries=0;const vrTimer=setInterval(()=>{if(vrS.ok||++vrTries>20)return clearInterval(vrTimer);vrCheck()},3000);
 if(navigator.xr&&navigator.xr.addEventListener)navigator.xr.addEventListener('devicechange',vrCheck);addEventListener('visibilitychange',()=>{if(!document.hidden&&!vrS.ok)vrCheck()});R.xr.addEventListener('sessionend',vrLabel);
+
+// opened from inside Discord or another app on a headset: say so straight away instead of waiting for the VR button
+setTimeout(()=>{if(vrQuest&&!navigator.xr&&!vrS.box&&/\.github\.io$/.test(location.hostname)|0)vrTell('none')},2500);
 const S=new T.Scene();S.background=new T.Color('#9fbdd3');S.fog=new T.Fog('#9fbdd3',60,190);
 const cam=new T.PerspectiveCamera(72,innerWidth/innerHeight,.05,400),rig=new T.Group();rig.add(cam);cam.rotation.order='YXZ';
 S.add(new T.HemisphereLight(0xffffff,0x556050,.85));const sun=new T.DirectionalLight(0xffffff,.55);sun.position.set(30,60,20);S.add(sun);
@@ -3854,7 +3861,7 @@ if((q.sync=(q.sync||0)-dt)<0){q.sync=1.5;const a=q.g.children,b=q.t.g.children;i
 function shareFree(x,z,fx,fz,hl){let free=99;for(const q of share.peers)for(const k of q.hl>2?myEnds:[0]){const dx=q.x-Math.sin(q.h)*k-x,dz=q.z-Math.cos(q.h)*k-z,a=dx*fx+dz*fz;if(a>0&&Math.abs(dx*fz-dz*fx)<2)free=Math.min(free,Math.max(0,a-hl-1.6))}return free}
 
 // ----- what the connection is doing, in plain words, and a way to reach your friends -----
-const netLog={err:'',at:0,ok:0,seen:0,build:'1530'};
+const netLog={err:'',at:0,ok:0,seen:0,build:'1541'};
 const netFail=e=>{netLog.err=String(e&&(e.code||e.message)||e).slice(0,60);netLog.at=Date.now()};
 function netRows(t,b){{const w=NET_SAY[netWhy()];if(w){t(w[0]).style.fontWeight='700';t(w[1])}}t(hubWords());if(sg.err)t('Voice link: '+sg.err);if(netLog.err&&Date.now()-netLog.at<60000)t('Last problem: '+netLog.err);t('Version '+netLog.build+' (must match your friend\u2019s)');
 for(const[id,o]of others){const at=here(),d=Math.round(Math.hypot(o.g.position.x-at.x,o.g.position.z-at.z));b('Go to '+(o.name||'player')+' ('+(d>1500?(d/1609).toFixed(1)+' miles':d+' m')+')',()=>goToPlayer(id),'#17703a')}}
