@@ -42,15 +42,19 @@ const T9={blocked:['This window doesn\u2019t allow VR','Open the game\u2019s lin
 none:vrPhone?['VR needs a headset','A phone can play the game on the screen. For VR, put your headset on, open its web browser and go to the same link there.']:['This browser can\u2019t do VR','On a Quest, use the Meta Quest Browser that comes with the headset. On a PC, use Chrome or Edge with your headset connected.'],
 noheadset:vrQuest?['The headset isn\u2019t ready','Close any other VR app, take the headset off and put it back on, then try again.']:['No headset found','On a Quest: open this link in the headset\u2019s own browser, not on your phone or PC. On a PC: connect the headset and start its app first, then try again.'],
 NotAllowedError:['VR was not allowed','When the headset asks to enter VR, choose Allow. If it doesn\u2019t ask, tap the lock next to the address and allow VR for this page.'],
-InvalidStateError:['VR is already running','Close the other VR page or app, then try again.'],
+InvalidStateError:['The headset is still using VR','Close any other browser tab with a VR page in it, including another Left Lane tab. Then press the Meta button, quit any game that is still open, come back here and try again. If it stays, restart the headset.'],
 other:['VR didn\u2019t start','Try again. If it keeps happening, close the browser tab and open the link again.']},m=T9[why]||T9.other;
 const h=b.appendChild(document.createElement('b'));h.textContent=m[0];h.style.fontSize='19px';const p=b.appendChild(document.createElement('div'));p.textContent=m[1];p.style.margin='8px 0 14px';const btnS='display:block;width:100%;margin-top:8px;padding:13px;border:0;border-radius:12px;font-weight:700;color:#fff;background:';const add9=(t,c,f)=>{const q=b.appendChild(document.createElement('button'));q.textContent=t;q.style.cssText=btnS+c;q.onclick=f;return q};
-add9('Try again','#17703a',()=>{b.remove();vrS.box=null;vrGo(true)});add9('Play without VR','#374151',()=>{b.remove();vrS.box=null});const s=b.appendChild(document.createElement('div'));s.textContent='Code: '+why+(name&&name!=why?' '+name:'');s.style.cssText='opacity:.55;font-size:12px;margin-top:10px;text-align:center'}
+add9('Try again','#17703a',()=>{b.remove();vrS.box=null;vrGo(true)});add9('Play without VR','#374151',()=>{b.remove();vrS.box=null});const s=b.appendChild(document.createElement('div'));s.textContent='Code: '+(name||why);s.style.cssText='opacity:.55;font-size:12px;margin-top:10px;text-align:center'}
 async function vrGo(force){if(R.xr.isPresenting||vrS.busy)return;if(vrS.box){vrS.box.remove();vrS.box=null}if(!navigator.xr)return vrTell(vrS.why||'none');if(vrS.ok===false&&!force){if(!await vrCheck())return vrTell(vrS.why)}
-vrS.busy=true;vrLabel();let err=null;
-// ask for hand tracking first; some headsets refuse the lot because of it, so ask again without
-for(const o of[{optionalFeatures:['hand-tracking']},{}]){try{const s=await navigator.xr.requestSession('immersive-vr',o);try{await R.xr.setSession(s);err=null}catch(e){err=e;try{await s.end()}catch(q){}}if(!err)break}catch(e){err=e;if(e&&(e.name=='NotAllowedError'||e.name=='InvalidStateError'))break}}
-vrS.busy=false;if(err){console.warn('VR',err);await vrCheck();vrTell(vrBlocked()||err.name=='SecurityError'?'blocked':err.name=='NotSupportedError'?'noheadset':['NotAllowedError','InvalidStateError'].includes(err.name)?err.name:'other',err.name)}else vrS.ok=true;vrLabel()}
+vrS.busy=true;vrLabel();let err=null,step='';const rest=ms=>new Promise(r=>setTimeout(r,ms)),began=Date.now();
+// a start that got stuck half way still counts as "VR in use" on the headset, so let go of it first
+const drop=async()=>{const s=vrS.live;vrS.live=null;if(s)try{await Promise.race([s.end(),rest(800)])}catch(e){}};await drop();
+// ask for hand tracking first; some headsets refuse the lot because of it, so ask again without. If the headset says it is busy, give it a moment and ask again
+let hands=true,plain=0,waits=0;while(true){let s=null;try{step='ask';s=await navigator.xr.requestSession('immersive-vr',hands?{optionalFeatures:['hand-tracking']}:{});vrS.live=s;s.addEventListener&&s.addEventListener('end',()=>{if(vrS.live===s)vrS.live=null});step='start';await R.xr.setSession(s);err=null;break}
+catch(e){const late=e&&e.name=='SecurityError'&&!vrBlocked()&&err;if(!late){err=e||new Error('unknown');err.step=step}if(s)await drop();if(late||err.name=='NotAllowedError')break;if(step=='ask'&&err.name=='InvalidStateError'){if(++waits>4||Date.now()-began>4200)break;await rest(500+waits*150);continue}if(hands){hands=false;continue}if(step=='start'&&++plain<2){await rest(400);continue}break}}
+vrS.busy=false;if(err){console.warn('VR',err.step,err);await vrCheck();const n=err.name;vrTell(vrBlocked()||n=='SecurityError'?'blocked':n=='NotSupportedError'?'noheadset':n=='NotAllowedError'||n=='InvalidStateError'&&err.step=='ask'?n:'other',n+' '+err.step)}else vrS.ok=true;vrLabel()}
+addEventListener('pagehide',()=>{const s=vrS.live;if(s)try{s.end().catch(()=>{})}catch(e){}});
 vb.onclick=()=>vrGo();vrCheck();let vrTries=0;const vrTimer=setInterval(()=>{if(vrS.ok||++vrTries>20)return clearInterval(vrTimer);vrCheck()},3000);
 if(navigator.xr&&navigator.xr.addEventListener)navigator.xr.addEventListener('devicechange',vrCheck);addEventListener('visibilitychange',()=>{if(!document.hidden&&!vrS.ok)vrCheck()});R.xr.addEventListener('sessionend',vrLabel);
 const S=new T.Scene();S.background=new T.Color('#9fbdd3');S.fog=new T.Fog('#9fbdd3',60,190);
@@ -3850,7 +3854,7 @@ if((q.sync=(q.sync||0)-dt)<0){q.sync=1.5;const a=q.g.children,b=q.t.g.children;i
 function shareFree(x,z,fx,fz,hl){let free=99;for(const q of share.peers)for(const k of q.hl>2?myEnds:[0]){const dx=q.x-Math.sin(q.h)*k-x,dz=q.z-Math.cos(q.h)*k-z,a=dx*fx+dz*fz;if(a>0&&Math.abs(dx*fz-dz*fx)<2)free=Math.min(free,Math.max(0,a-hl-1.6))}return free}
 
 // ----- what the connection is doing, in plain words, and a way to reach your friends -----
-const netLog={err:'',at:0,ok:0,seen:0,build:'1512'};
+const netLog={err:'',at:0,ok:0,seen:0,build:'1530'};
 const netFail=e=>{netLog.err=String(e&&(e.code||e.message)||e).slice(0,60);netLog.at=Date.now()};
 function netRows(t,b){{const w=NET_SAY[netWhy()];if(w){t(w[0]).style.fontWeight='700';t(w[1])}}t(hubWords());if(sg.err)t('Voice link: '+sg.err);if(netLog.err&&Date.now()-netLog.at<60000)t('Last problem: '+netLog.err);t('Version '+netLog.build+' (must match your friend\u2019s)');
 for(const[id,o]of others){const at=here(),d=Math.round(Math.hypot(o.g.position.x-at.x,o.g.position.z-at.z));b('Go to '+(o.name||'player')+' ('+(d>1500?(d/1609).toFixed(1)+' miles':d+' m')+')',()=>goToPlayer(id),'#17703a')}}
