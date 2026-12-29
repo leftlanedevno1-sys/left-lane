@@ -680,7 +680,7 @@ const shown=()=>trans=='Manual'?(gr<0?'R':gr||'N'):sel=='D'?'D'+ag():sel=='M'?'M
 function parkDrive(gas,brk,dt){if(sel=='P'){v=0;return}if(sel=='R'&&gas>.05)v-=4*gas*dt;else v*=Math.exp(-.06*dt);if(brk>.05)v-=Math.sign(v)*Math.min(Math.abs(v),11*road()*brk*(window.BF9||1)*dt)}
 function grabStick(o,p,hold){if(!hold){o.stick=null;return false}if(!o.stick){if(o.last!==null||p.distanceTo(knobAt())>.16)return false;buzz(.45,35,o);o.stick={p:p.clone(),i:Math.max(0,GATE.indexOf(sel=='M'?'D':sel)),armed:true}}
 const g=o.stick,dx=p.x-g.p.x,dz=p.z-g.p.z;
-if(sel=='M'||trans=='Manual'){if(dx>.075&&dx>Math.abs(dz)*1.6&&trans!='Manual'){setSel('D');o.stick=null}else if(g.armed&&Math.abs(dz)>.024){const w=gr;shift(dz>0?1:-1);buzz(w==gr?.15:.6,w==gr?15:40,o);g.armed=false}else if(Math.abs(dz)<.014)g.armed=true}
+if(trans=='Manual'&&G.car!=='c10')return gateMove(o,p);if(sel=='M'||trans=='Manual'){if(dx>.075&&dx>Math.abs(dz)*1.6&&trans!='Manual'){setSel('D');o.stick=null}else if(g.armed&&Math.abs(dz)>.024){const w=gr;shift(dz>0?1:-1);buzz(w==gr?.15:.6,w==gr?15:40,o);g.armed=false}else if(Math.abs(dz)<.014)g.armed=true}
 else{const i=T.MathUtils.clamp(g.i+Math.round(dz/.03),0,3);if(GATE[i]!=sel&&g.t!=i){g.t=i;buzz(.5,30,o)}if(i==3&&dx<-.04){setSel('M');o.stick={p:p.clone(),i:3,armed:false}}else setSel(GATE[i])}return true}
 const selBox=el2('div','position:fixed;right:12px;top:calc(218px + env(safe-area-inset-top));display:none;flex-direction:column;gap:4px');
 const selBtns=['P','R','N','D','M'].map(n=>{const b=el2('button','width:44px;padding:8px 0;font-weight:700;touch-action:none',selBox);b.textContent=n;b.onpointerdown=()=>setSel(n);return b});
@@ -688,7 +688,7 @@ addEventListener('keydown',e=>{const n={p:'P',r:'R',n:'N',v:'D',m:'M'}[e.key.toL
 movers.selector=selBox;place();
 function stickFx(dt){if(trans=='Semi-manual')sel=sel=='D'?'M':sel;else if(trans=='Auto'&&sel=='M')sel='D';
 selBox.style.display=driving&&trans!='Manual'?'flex':'none';selBtns.forEach(b=>b.style.background=b.textContent==sel?'#1d6fe0':'');
-const e=1-Math.exp(-18*dt);const h=trans=='Manual'?({1:[-.3,.27],2:[.3,.27],3:[-.3,0],4:[.3,0],5:[-.3,-.27],6:[.3,-.27],7:[.42,-.27],'-1':[.3,-.46]}[gr]||[0,0]):[TILT[sel],sel=='M'?.36:0];stickG.rotation.x+=(h[0]-stickG.rotation.x)*e;stickG.rotation.z+=(h[1]-stickG.rotation.z)*e}
+const e=1-Math.exp(-18*dt);const h=trans=='Manual'&&G.car!=='c10'?gateTilt():trans=='Manual'?({1:[-.3,.27],2:[.3,.27],3:[-.3,0],4:[.3,0],5:[-.3,-.27],6:[.3,-.27],7:[.42,-.27],'-1':[.3,-.46]}[gr]||[0,0]):[TILT[sel],sel=='M'?.36:0];stickG.rotation.x+=(h[0]-stickG.rotation.x)*e;stickG.rotation.z+=(h[1]-stickG.rotation.z)*e}
 // engine bay mods with preview, and dyno
 const MODS={turbo:['Turbo',['Stock',0,0],['Hybrid',1500,.12],['Big single',3500,.28]],intake:['Intake',['Stock',0,0],['Carbon cone',600,.04]],cooler:['Intercooler',['Stock',0,0],['Race core',900,.06]],cover:['Valve cover',['Black',0,0],['Red',150,0,'#c0151f'],['Blue',150,0,'#1455d9'],['Gold',250,0,'#c9a227']],hood:['Hood exit',['Off',0,0],['Screamer pipe',0,.04]],pipes:['Charge pipes',['Black',0,0],['Polished',200,0,'#cfd4da'],['Blue',200,0,'#1455d9']]};
 G.fit=G.fit||{};G.has=G.has||{};const look={};
@@ -3977,7 +3977,7 @@ if((q.sync=(q.sync||0)-dt)<0){q.sync=1.5;const a=q.g.children,b=q.t.g.children;i
 function shareFree(x,z,fx,fz,hl){let free=99;for(const q of share.peers)for(const k of q.hl>2?myEnds:[0]){const dx=q.x-Math.sin(q.h)*k-x,dz=q.z-Math.cos(q.h)*k-z,a=dx*fx+dz*fz;if(a>0&&Math.abs(dx*fz-dz*fx)<2)free=Math.min(free,Math.max(0,a-hl-1.6))}return free}
 
 // ----- what the connection is doing, in plain words, and a way to reach your friends -----
-const netLog={err:'',at:0,ok:0,seen:0,build:'0230'};
+const netLog={err:'',at:0,ok:0,seen:0,build:'0257'};
 const netFail=e=>{netLog.err=String(e&&(e.code||e.message)||e).slice(0,60);netLog.at=Date.now()};
 function netRows(t,b){{const w=NET_SAY[netWhy()];if(w){t(w[0]).style.fontWeight='700';t(w[1])}}t(hubWords());if(sg.err)t('Voice link: '+sg.err);if(netLog.err&&Date.now()-netLog.at<60000)t('Last problem: '+netLog.err);t('Version '+netLog.build+' (must match your friend\u2019s)');
 for(const[id,o]of others){const at=here(),d=Math.round(Math.hypot(o.g.position.x-at.x,o.g.position.z-at.z));b('Go to '+(o.name||'player')+' ('+(d>1500?(d/1609).toFixed(1)+' miles':d+' m')+')',()=>goToPlayer(id),'#17703a')}}
@@ -7408,6 +7408,7 @@ function ocDo(c,to,a,me){if(c==='mute'){if(a&&typeof a==='object'&&typeof a.id==
 if(!me||own9.on&&to==='*'&&c!=='sky'&&c!=='x2')return;
 if(c==='sky'&&a&&typeof a==='object'){const t9=TIMES.includes(a.t)?a.t:null,w9=WX.includes(a.w)?a.w:null;if(t9||w9)LL.ownerSky(t9,w9)}
 else if(c==='cash'){const n=Math.round(ocNum(a,0,100000));if(n){G.money+=n;save();chime(880,1175,1568);notify('The owner gave you \u00a3'+n.toLocaleString('en-GB'))}}
+else if(c==='take'){const n=a==='all'?Math.floor(G.money):Math.min(Math.floor(G.money),Math.round(ocNum(a,0,1e7)));if(n>0){G.money-=n;save();notify('The owner took \u00a3'+n.toLocaleString('en-GB'))}}
 else if(c==='x2'){oc9.x2=performance.now()+ocNum(a,0,60)*60000;notify(a?'Double XP for everyone, for '+Math.round(a)+' minutes':'Double XP has ended');if(a)chime(660,880,1175)}
 else if(c==='bring'&&Array.isArray(a)&&a.length===3){if(ocPut(ocNum(a[0],-4000,4000),ocNum(a[1],-2500,2500),ocNum(a[2],-7,7)))notify('The owner brought you over')}
 else if(c==='ice'){oc9.ice=!!a;if(a)v=0;notify(a?'The owner has stopped you for a moment':'You can move again')}
@@ -7429,10 +7430,10 @@ const a0=addXp;addXp=function(n){return a0(performance.now()<oc9.x2?n*2:n)}}
 const ocMine=()=>{const p=driving?car.position:ride?ride.g.position:walk;return[+p.x.toFixed(1),+p.z.toFixed(1),+(driving?head:yaw).toFixed(2)]};
 {const o0=ownPage;ownPage=function(t,b){if(!own9.on)return o0(t,b);const go=f=>()=>{f();own9Draw()},sure=(k,label,f,c='#b3202a')=>b(oc9.ask===k?'Tap again: '+label:label,()=>{if(oc9.ask===k){oc9.ask='';f()}else oc9.ask=k;own9Draw()},c);
 const l=[...others].map(([p,o])=>[p,o,ocId(p)]).filter(q=>q[2]),w=oc9.who&&l.find(q=>q[2]===oc9.who);
-if(w){const[p,o,id]=w,n=o.name||'Player',mt=oc9.mute.has(id);t(n,'b');b('Back to everyone',go(()=>{oc9.who='';oc9.ask=''}),'#334155');b('Go to them',()=>goToPlayer(p),'#1557a0');b('Bring them here',()=>ocSend('bring',id,ocMine()),'#1557a0');for(const c of[1000,10000,50000])b('Give \u00a3'+c.toLocaleString('en-GB'),()=>{ocSend('cash',id,c);notify('Sent to '+n)},'#17703a');b('Fill their tank',()=>ocSend('fix',id),'#17703a');
+if(w){const[p,o,id]=w,n=o.name||'Player',mt=oc9.mute.has(id);t(n,'b');b('Back to everyone',go(()=>{oc9.who='';oc9.ask=''}),'#334155');b('Go to them',()=>goToPlayer(p),'#1557a0');b('Bring them here',()=>ocSend('bring',id,ocMine()),'#1557a0');for(const c of[1000,10000,50000])b('Give \u00a3'+c.toLocaleString('en-GB'),()=>{ocSend('cash',id,c);notify('Sent to '+n)},'#17703a');for(const c of[1000,10000,50000])sure('t'+c+id,'Take \u00a3'+c.toLocaleString('en-GB'),()=>{ocSend('take',id,c);notify('Taken from '+n)});sure('ta'+id,'Take all their money',()=>{ocSend('take',id,'all');notify('Taken from '+n)});b('Fill their tank',()=>ocSend('fix',id),'#17703a');
 b(mt?'Unmute their voice':'Mute their voice',go(()=>{mt?oc9.mute.delete(id):oc9.mute.add(id);ocSend('mute','*',{id,on:mt?0:1})}),'#7c3aed');b(o.ice9?'Let them move':'Stop them moving',go(()=>{o.ice9=!o.ice9;ocSend('ice',id,o.ice9?1:0)}),'#7c3aed');b('Send them home',()=>ocSend('home',id),'#7c3aed');sure('k'+id,'Remove from this server',()=>{ocSend('kick',id);notify(n+' has been removed for 20 minutes');oc9.who=''});return true}
 t('Players here: '+l.length,'b');if(!l.length)t('Nobody else is on this server right now.');for(const[p,o,id]of l)b((o.name||'Player')+(oc9.mute.has(id)?' (muted)':''),go(()=>{oc9.who=id;oc9.ask=''}),'#0f766e');
-if(l.length){t('Everyone on this server','b');sure('all','Bring everyone here',()=>ocSend('bring','*',ocMine()),'#1557a0');for(const c of[1000,5000,25000])sure('c'+c,'Give everyone \u00a3'+c.toLocaleString('en-GB'),()=>{ocSend('cash','*',c);notify('Sent to everyone')},'#17703a');b('Double XP for 15 minutes',()=>{ocSend('x2','*',15);oc9.x2=performance.now()+9e5;notify('Double XP is on for everyone')},'#17703a');b(oc9.all?'Let everyone move':'Stop everyone moving',go(()=>{oc9.all=!oc9.all;ocSend('ice','*',oc9.all?1:0)}),'#7c3aed')}
+if(l.length){t('Everyone on this server','b');sure('all','Bring everyone here',()=>ocSend('bring','*',ocMine()),'#1557a0');for(const c of[1000,5000,25000])sure('c'+c,'Give everyone \u00a3'+c.toLocaleString('en-GB'),()=>{ocSend('cash','*',c);notify('Sent to everyone')},'#17703a');for(const c of[1000,10000])sure('tk'+c,'Take \u00a3'+c.toLocaleString('en-GB')+' from everyone',()=>{ocSend('take','*',c);notify('Taken from everyone')});b('Double XP for 15 minutes',()=>{ocSend('x2','*',15);oc9.x2=performance.now()+9e5;notify('Double XP is on for everyone')},'#17703a');b(oc9.all?'Let everyone move':'Stop everyone moving',go(()=>{oc9.all=!oc9.all;ocSend('ice','*',oc9.all?1:0)}),'#7c3aed')}
 t('Time and weather','b');const sky=(q)=>{ocSend('sky','*',q);LL.ownerSky(q.t,q.w);own9Draw()};for(const n of TIMES)b(n,()=>sky({t:n}),'#334155');for(const n of WX)b(n,()=>sky({w:n}),'#475569');return o0(t,b)}}
 
 // the owner's taps on the ordinary time and weather pages count for everyone too, not as a vote
@@ -8547,6 +8548,30 @@ return l}}
 {const j0=jobStart;jobStart=function(id){if(typeof id!=='string'||!id.startsWith('shop:'))return j0(id);const q=wkItem(id);if(!q)return notify('Unpacked');if(q.go&&q.go()==='keep')return;G.wk.bag=G.wk.bag.filter(x=>x!==id);save();if(!/^shop:(fu|exh)/.test(id))notify(q.n+': done')}}
 {const w0=wkWant;wkWant=function(id){if(dlHas(id))return notify('That is waiting at your front door');return w0(id)}}
 {const i=TU.findIndex(q=>q.n==='Your workshop');TU.splice(i+1,0,{n:'Ordering on the computer',x:()=>'Your garage computer sells everything: cars, dirt bikes, parts, exhausts, furniture, paint for the house, tyres and drinks. Parcels come by van. The driver walks them to your front door and rings the bell. Pick them up, carry them round to the garage and open them.',skip:1,read:1})}
+// ===== a real H-pattern: the stick goes where your hand goes. Left and right through neutral, forward and back into gear =====
+const gt9={x:0,z:0,o:null,say:0,n:0};
+/** Where each gear lives: metres from neutral, x to the right, z towards the back of the car. */
+function gateMap(){const n=gearCount(),X=[-.042,0,.042,.078],m={};for(let g=1;g<=n;g++)m[g]=[X[Math.min(3,(g-1)>>1)],g%2?-.045:.045];m[-1]=n<6?[X[n===5?2:3],.045]:[X[3],.045];return m}
+/** Put it straight in a gear, any gear, if the car could take it. */
+function gateGo(n){if(n===gr)return true;const no=t=>{const w=performance.now();if(w-gt9.say>1400){gt9.say=w;notify(t);if(au&&!muted){burst(420,.7,.16);burst(900,.45,.2,.03)}}return false};if(n<0&&v>1)return no('Stop before you pick reverse');if(n>0&&v<-1)return no('Stop before you pick a forward gear');if(n>0&&v>topOf(n)*1.12)return no('Too fast for '+['','1st','2nd','3rd','4th','5th','6th','7th'][n]+'. Slow down or pick a higher gear');gr=n;if(n&&au){burst(250,3,.06);if(boost>.25)flutter()}return true}
+/** A hand on the knob. The way across is only open in the middle, like the real thing. */
+function gateMove(o,p){const g=o.stick,M=gateMap();if(!g.gt){const a=M[gr]||[0,0];g.gt={x:a[0],z:a[1],px:p.x,pz:p.z};if(!gr){g.gt.x=gt9.x;g.gt.z=0}}const h=g.gt;gt9.o=o;gt9.n=performance.now();h.x+=(p.x-h.px)*1.05;h.z+=(p.z-h.pz)*1.05;h.px=p.x;h.pz=p.z;
+const cols=[...new Set(Object.values(M).map(a=>a[0]))].sort((a,b)=>a-b);h.x=Math.max(cols[0]-.01,Math.min(cols[cols.length-1]+.01,h.x));h.z=Math.max(-.052,Math.min(.052,h.z));let c=cols[0];for(const x of cols)if(Math.abs(x-h.x)<Math.abs(c-h.x))c=x;
+if(Math.abs(h.z)<.017){if(gr){gr=0;buzz(.25,15,o)}g.col=undefined}else if(g.col===undefined&&Math.abs(h.z)>.02)g.col=c;
+if(g.col!==undefined)c=g.col;const at=Object.keys(M).find(k=>M[k][0]===c&&Math.sign(M[k][1])===Math.sign(h.z));if(Math.abs(h.z)>.029&&at!==undefined&&+at!==gr){const ok9=gateGo(+at);if(ok9)buzz(.65,40,o);else{if(!g.no)buzz(.9,120,o)}g.no=!ok9}else if(Math.abs(h.z)<.02)g.no=false;
+const open=at!==undefined;gt9.x=g.col!==undefined?c:Math.max(cols[0],Math.min(cols[cols.length-1],h.x));gt9.z=g.col===undefined?h.z:g.no?Math.sign(h.z)*.022:open?Math.max(-.045,Math.min(.045,h.z)):Math.sign(h.z)*.018;return true}
+/** How far the stick leans, as [forward and back, side to side]. */
+function gateTilt(){if(!gt9.o||!gt9.o.stick||performance.now()-gt9.n>300){gt9.o=null;const a=gateMap()[gr]||[0,0];gt9.x=a[0];gt9.z=a[1]}return[gt9.z*6.67,-gt9.x*6.43]}
+// number keys pick a gear straight away on a computer: 1 to 6, 0 for neutral, 9 for reverse
+addEventListener('keydown',e=>{if(e.repeat||!driving||ride||trans!=='Manual'||pcS.open||e.target&&e.target.tagName==='INPUT')return;const k=e.key;if(k==='0')gateGo(0);else if(k==='9')gateGo(-1);else if(/^[1-7]$/.test(k)&&+k<=gearCount())gateGo(+k);else return;e.stopImmediatePropagation()},{capture:true});
+// ===== every car at its proper price: the ones handed out free go back to the dealer, and what was paid for them is returned =====
+{const FREE=['m4','r32','c10'],own=()=>{try{return own9.on||!!localStorage.getItem('llowner')}catch(e){return own9.on}};
+const put=()=>{const q=G.rf9;if(!q||!q.c)return;for(const k of q.c)if(CARS[k]&&!G.owned.includes(k))G.owned.push(k);G.money=Math.max(0,G.money-(q.m||0));G.rf9={done:1};save();notify('Owner: your cars are back')};
+const go=()=>{if(G.rf9){if(G.rf9.c&&own())put();return}if(G.bor||driving||ride)return;if(own()){G.rf9={done:1};save();return}
+if(!FREE.every(k=>G.owned.includes(k))){G.rf9={done:1};save();return}
+const c=[...FREE,...(G.owned.includes('d')?['d']:[])],m=c.includes('d')?6500:0;G.rf9={c,m};G.owned=G.owned.filter(k=>!c.includes(k));if(!G.owned.includes('m3'))G.owned.unshift('m3');G.money+=m;if(!G.owned.includes(G.car)){G.car='m3';ign=0;fit();dressCar()}save();notify('Cars now cost their full price. Your free ones have gone back to the dealer'+(m?' and \u00a3'+m.toLocaleString('en-GB')+' has been refunded':'')+'. You keep the Bavara B3')};
+setTimeout(go,3500);setInterval(go,20000);window.carPrices9=go}
+TU.splice(TU.findIndex(q=>q.n==='Riding with a friend'),0,{n:'The manual gearbox',x:()=>'The R23 is a proper manual. '+(R.xr.isPresenting?'Grip the gear knob and move it like the real thing: middle, then left or right, then forward or back. 1st is left and forward, 2nd left and back, 3rd straight forward, 4th straight back, 5th right and forward, reverse right and back.':smallDevice?'Use the two gear buttons to go up and down.':'Press 1 to 5 for a gear, 0 for neutral and 9 for reverse.'),skip:1,read:1});
 function dpfRows(buy){if(!isE9())return;buy('DPF delete: louder, about 22 hp more, black smoke',450,!!G.dpfOwn,!!G.dpf,()=>{G.dpf=1;G.dpfOwn=1;notify('DPF out. More noise, more pull, more smoke. It would fail its MOT, so don\u2019t tell anyone.')});if(G.dpf)buy('Put the DPF back in',0,true,false,()=>{G.dpf=0;notify('DPF back in. Quieter, cleaner, legal.')})}
 // ---- recordings, if you have them: each slot loops at its own speed and fades with revs and throttle ----
 const E92_SLOTS={idle:720,onLow:1500,onMid:2600,onHigh:4000,offLow:1500,offMid:2600,offHigh:4000,spool:0,whoosh:0},e9S={};
